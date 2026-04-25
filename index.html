@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>عيادة الأسنان - الطبيب (LiveQueue)</title>
+<style>
+:root{--p:#2196F3;--s:#4CAF50;--w:#FF9800;--d:#f44336;--purple:#9C27B0;--light:#f5f5f7;--card:#fff;--txt:#333;--sh:0 4px 20px rgba(0,0,0,.08);--r:14px}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif}
+body{background:var(--light);color:var(--txt);min-height:100vh}
+.header{background:linear-gradient(135deg,var(--purple),#7B1FA2);color:#fff;padding:14px;text-align:center;position:sticky;top:0;z-index:100;box-shadow:0 2px 10px rgba(156,39,176,.3)}
+.header h1{font-size:1.2rem}.header .sub{font-size:.75rem;opacity:.9;margin-top:2px}
+.conn{display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:20px;margin-top:6px;font-size:.8rem;background:rgba(255,255,255,.2);font-weight:bold}
+.dot{width:10px;height:10px;border-radius:50%}
+.dot.ok{background:#00e676;box-shadow:0 0 8px #00e676;animation:pulse 2s infinite}
+.dot.no{background:var(--d);box-shadow:0 0 8px var(--d)}
+.dot.srch{background:var(--w);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.screen{padding:14px;max-width:700px;margin:0 auto}
+.btn{padding:11px 20px;border:none;border-radius:12px;font-size:.9rem;font-weight:bold;cursor:pointer;transition:.2s;margin:3px}
+.btn:hover{transform:scale(1.02);opacity:.9}
+.btn-p{background:var(--p);color:#fff}.btn-s{background:var(--s);color:#fff}.btn-d{background:var(--d);color:#fff}.btn-w{background:var(--w);color:#fff}.btn-purple{background:var(--purple);color:#fff}.btn-g{background:#eee;color:#333}
+.btn-block{width:100%;display:block;margin:6px 0}
+.card{background:var(--card);border-radius:var(--r);padding:18px;margin-bottom:12px;box-shadow:var(--sh)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{text-align:center;padding:14px;border-radius:var(--r);background:var(--card);box-shadow:var(--sh)}
+.stat-v{font-size:1.6rem;font-weight:bold;color:var(--purple)}
+.stat-l{font-size:.75rem;color:#666;margin-top:2px}
+input,textarea{width:100%;padding:12px;border:2px solid #e0e0e0;border-radius:12px;font-size:.95rem;outline:none;margin:6px 0;font-family:inherit}
+input:focus{border-color:var(--purple)}
+.q-item{background:#fff;border-right:5px solid var(--w);padding:14px;border-radius:10px;margin-bottom:8px;box-shadow:var(--sh)}
+.q-item.in{border-right-color:var(--p);background:#E3F2FD;border-width:6px}
+.q-item.done{border-right-color:var(--s);background:#E8F5E9;opacity:.65}
+.q-item.current{box-shadow:0 0 0 3px var(--p),var(--sh)}
+.q-name{font-weight:bold;font-size:1.05rem;margin-bottom:4px}
+.q-meta{font-size:.78rem;color:#666;margin:2px 0}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.7rem;font-weight:bold}
+.b-wait{background:#FFF3E0;color:#E65100}
+.b-in{background:#E3F2FD;color:#0D47A1}
+.b-done{background:#E8F5E9;color:#2E7D32}
+.empty{text-align:center;padding:30px;color:#999;font-size:.9rem}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:12px 22px;border-radius:25px;z-index:999;display:none;font-size:.9rem;max-width:90%}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
+.modal.on{display:flex}
+.modal-box{background:#fff;border-radius:18px;padding:24px;max-width:420px;width:100%;max-height:90vh;overflow-y:auto}
+.role-btn{padding:24px;font-size:1.1rem;font-weight:bold;border:none;border-radius:16px;cursor:pointer;margin:8px;width:100%;color:#fff;transition:.2s;background:var(--purple)}
+.role-btn:hover{transform:scale(1.03)}
+.alert{padding:12px;border-radius:10px;margin:10px 0;font-size:.85rem}
+.alert-info{background:#E3F2FD;color:#0D47A1;border-right:4px solid var(--p)}
+.alert-warn{background:#FFF3E0;color:#E65100;border-right:4px solid var(--w)}
+.alert-err{background:#FFEBEE;color:#c62828;border-right:4px solid var(--d)}
+textarea.signal{font-family:monospace;font-size:.7rem;height:90px;direction:ltr;text-align:left}
+.tag{display:inline-block;background:#eee;padding:3px 10px;border-radius:10px;font-size:.75rem;margin:2px}
+.btn-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.btn-row .btn{flex:1;min-width:80px;padding:8px 10px;font-size:.8rem;margin:0}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>👨‍⚕️ الطبيب - LiveQueue</h1>
+  <div class="sub">طابور المعاينة المباشر</div>
+  <div class="conn" id="conn"><span class="dot no" id="dot"></span> <span id="conn-txt">غير متصل</span></div>
+</div>
+
+<div class="screen">
+  <div class="grid3" style="margin-bottom:12px">
+    <div class="stat"><div class="stat-v" id="s-wait">0</div><div class="stat-l">في الانتظار</div></div>
+    <div class="stat"><div class="stat-v" id="s-in">0</div><div class="stat-l">معاينة الآن</div></div>
+    <div class="stat"><div class="stat-v" id="s-done">0</div><div class="stat-l">مكتملة</div></div>
+  </div>
+
+  <!-- زر التالي -->
+  <div class="card" style="background:linear-gradient(135deg,var(--purple),#7B1FA2);color:#fff">
+    <h3 style="margin-bottom:8px">🎯 العامل الحالي</h3>
+    <div id="current" style="font-size:1.1rem;margin-bottom:10px">لا يوجد عامل في المعاينة</div>
+    <button class="btn btn-s btn-block" onclick="callNext()" style="font-size:1rem">⏭️ التالي - استدعاء عامل</button>
+  </div>
+
+  <!-- الطابور -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h3 style="color:var(--purple)">📋 طابور المعاينة</h3>
+      <span class="tag" id="q-count">0</span>
+    </div>
+    <div id="queue"></div>
+  </div>
+
+  <!-- إعدادات الاتصال -->
+  <div class="card">
+    <h3 style="color:var(--purple);margin-bottom:8px">⚙️ الاتصال بالسكرتيرة</h3>
+    <div id="pair-status"></div>
+    <button class="btn btn-purple btn-block" onclick="openPair()">🔗 إعداد الاقتران</button>
+    <button class="btn btn-g btn-block" onclick="resetPair()">🔄 إعادة ضبط الاقتران</button>
+  </div>
+</div>
+
+<!-- مودال اختيار الدور -->
+<div class="modal on" id="m-role">
+  <div class="modal-box">
+    <h2 style="text-align:center;color:var(--purple);margin-bottom:8px">مرحباً 👋</h2>
+    <p style="text-align:center;color:#666;font-size:.85rem;margin-bottom:14px">هذه واجهة الطبيب. اضغط للمتابعة.</p>
+    <button class="role-btn" onclick="setRole()">👨‍⚕️ أنا الطبيب - متابعة</button>
+  </div>
+</div>
+
+<!-- مودال الاقتران -->
+<div class="modal" id="m-pair">
+  <div class="modal-box">
+    <h2 style="color:var(--purple);margin-bottom:10px">🔗 اقتران بهاتف السكرتيرة</h2>
+
+    <div class="alert alert-info">
+      <b>طريقتان للاتصال:</b><br>
+      • <b>نفس المتصفح/الجهاز:</b> فوري تلقائياً<br>
+      • <b>أجهزة مختلفة:</b> WebRTC (السكرتيرة تبدأ، أنت تستجيب)
+    </div>
+
+    <h3 style="margin:14px 0 6px">الطريقة 1: نفس الجهاز ✨</h3>
+    <p style="font-size:.85rem;color:#666">افتح <code>secretary.html</code> في تبويب آخر بنفس المتصفح.</p>
+    <div style="margin-top:8px">الحالة: <span id="bc-stat" class="tag">جاري الفحص...</span></div>
+
+    <hr style="margin:18px 0;border:none;border-top:1px solid #eee">
+
+    <h3 style="margin-bottom:6px">الطريقة 2: WebRTC</h3>
+
+    <label style="display:block;font-weight:bold;margin-top:8px">📥 1. الصق عرض السكرتيرة:</label>
+    <textarea class="signal" id="offer" placeholder="الصق نص العرض من السكرتيرة..."></textarea>
+    <button class="btn btn-purple btn-block" onclick="acceptOffer()">📤 2. إنشاء رد</button>
+
+    <label style="display:block;margin-top:14px;font-weight:bold">📋 3. أرسل هذا الرد للسكرتيرة:</label>
+    <textarea class="signal" id="answer" readonly></textarea>
+    <button class="btn btn-g" onclick="copyText('answer')" style="width:100%">📋 نسخ الرد</button>
+
+    <button class="btn btn-d btn-block" onclick="closeModal('m-pair')" style="margin-top:14px">إغلاق</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============ إعدادات وحالة ============
+const ROLE = 'doctor';
+const PEER = 'secretary';
+const BC_NAME = 'liveQ-clinic-v1';
+const STORAGE_QUEUE = 'liveQ_queue';
+const STORAGE_ROLE = 'liveQ_role_doctor';
+
+let bc = null;
+let pc = null;
+let dc = null;
+let bcConnected = false;
+let rtcConnected = false;
+let myId = 'doc-' + Math.random().toString(36).slice(2,8);
+
+// ============ Toast ============
+function toast(msg, dur=2500){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.style.display='block';
+  clearTimeout(t._tm);
+  t._tm = setTimeout(()=>t.style.display='none', dur);
+}
+
+// ============ تخزين محلي ============
+function getQueue(){ return JSON.parse(localStorage.getItem(STORAGE_QUEUE) || '[]'); }
+function saveQueue(q){
+  localStorage.setItem(STORAGE_QUEUE, JSON.stringify(q));
+  render();
+}
+
+function setRole(){
+  localStorage.setItem(STORAGE_ROLE, '1');
+  document.getElementById('m-role').classList.remove('on');
+  initConnections();
+}
+
+// ============ BroadcastChannel ============
+function initBC(){
+  if(!('BroadcastChannel' in window)){
+    document.getElementById('bc-stat').textContent='غير مدعوم'; return;
+  }
+  bc = new BroadcastChannel(BC_NAME);
+  bc.onmessage = e => handleMessage(e.data, 'bc');
+  bc.postMessage({type:'hello', from:ROLE, id:myId});
+  bc.postMessage({type:'request_sync', from:ROLE});
+  document.getElementById('bc-stat').textContent='يبحث عن السكرتيرة...';
+  setInterval(()=>{
+    if(bc) bc.postMessage({type:'ping', from:ROLE, id:myId});
+  }, 5000);
+}
+
+// ============ معالجة الرسائل ============
+function handleMessage(msg, source){
+  if(!msg || !msg.type) return;
+
+  switch(msg.type){
+    case 'hello':
+    case 'pong':
+      if(msg.from === PEER){
+        if(source==='bc'){
+          if(!bcConnected){ bcConnected=true; updateConn(); toast('✅ تم الاتصال بالسكرتيرة'); }
+          document.getElementById('bc-stat').textContent='✅ متصل بالسكرتيرة';
+        }
+      }
+      break;
+
+    case 'ping':
+      if(msg.from === PEER){
+        if(source==='bc' && bc) bc.postMessage({type:'pong', from:ROLE, id:myId});
+      }
+      break;
+
+    case 'request_sync':
+      if(msg.from === PEER){
+        sendToPeer({type:'sync_full', queue:getQueue()});
+      }
+      break;
+
+    case 'sync_full':
+      saveQueue(msg.queue || []);
+      break;
+
+    case 'add_person':
+      const q = getQueue();
+      if(!q.find(x=>x.id===msg.item.id)){
+        q.push(msg.item); saveQueue(q);
+        toast(`🆕 عامل جديد: ${msg.item.name}`);
+        if(navigator.vibrate) navigator.vibrate(150);
+        beep();
+      }
+      break;
+
+    case 'remove_person':
+      saveQueue(getQueue().filter(x=>x.id!==msg.id));
+      toast('🗑️ السكرتيرة حذفت عاملاً');
+      break;
+
+    case 'clear_all':
+      saveQueue([]);
+      toast('🗑️ تم مسح الطابور');
+      break;
+  }
+}
+
+function sendToPeer(msg){
+  msg.from = ROLE;
+  if(bc){ try{ bc.postMessage(msg); }catch(e){} }
+  if(dc && dc.readyState === 'open'){ try{ dc.send(JSON.stringify(msg)); }catch(e){} }
+}
+
+// ============ نغمة تنبيه ============
+function beep(){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = 880; g.gain.value = 0.1;
+    o.start(); o.stop(ctx.currentTime + 0.15);
+  }catch(e){}
+}
+
+// ============ WebRTC ============
+const RTC_CONFIG = { iceServers: [{urls:'stun:stun.l.google.com:19302'}] };
+
+function setupPC(){
+  pc = new RTCPeerConnection(RTC_CONFIG);
+  pc.onconnectionstatechange = ()=>{
+    if(pc.connectionState==='connected'){ rtcConnected=true; updateConn(); toast('✅ WebRTC متصل'); }
+    else if(['failed','disconnected','closed'].includes(pc.connectionState)){ rtcConnected=false; updateConn(); }
+  };
+  pc.ondatachannel = e => { dc = e.channel; setupDC(); };
+}
+
+async function acceptOffer(){
+  const txt = document.getElementById('offer').value.trim();
+  if(!txt){ toast('⚠️ الصق العرض أولاً'); return; }
+  setupPC();
+  try{
+    await pc.setRemoteDescription(JSON.parse(txt));
+    const ans = await pc.createAnswer();
+    await pc.setLocalDescription(ans);
+    await new Promise(r=>{
+      if(pc.iceGatheringState==='complete') return r();
+      pc.onicegatheringstatechange = ()=>{ if(pc.iceGatheringState==='complete') r(); };
+      setTimeout(r, 3000);
+    });
+    document.getElementById('answer').value = JSON.stringify(pc.localDescription);
+    toast('📋 انسخ الرد وأرسله للسكرتيرة');
+  }catch(e){ toast('❌ نص العرض غير صالح'); }
+}
+
+function setupDC(){
+  dc.onopen = ()=>{
+    rtcConnected=true; updateConn();
+    sendToPeer({type:'hello', id:myId});
+    sendToPeer({type:'request_sync'});
+  };
+  dc.onclose = ()=>{ rtcConnected=false; updateConn(); };
+  dc.onmessage = e => { try{ handleMessage(JSON.parse(e.data),'rtc'); }catch(err){} };
+}
+
+function copyText(id){
+  const el=document.getElementById(id);
+  el.select(); document.execCommand('copy');
+  toast('📋 تم النسخ');
+}
+
+// ============ واجهة ============
+function openPair(){ document.getElementById('m-pair').classList.add('on'); }
+function closeModal(id){ document.getElementById(id).classList.remove('on'); }
+
+function resetPair(){
+  if(!confirm('إعادة ضبط الاتصال؟')) return;
+  if(pc){ pc.close(); pc=null; dc=null; }
+  rtcConnected=false; bcConnected=false; updateConn();
+  if(bc) bc.postMessage({type:'hello', from:ROLE, id:myId});
+  toast('🔄 تم إعادة الضبط');
+}
+
+function updateConn(){
+  const dot = document.getElementById('dot');
+  const txt = document.getElementById('conn-txt');
+  const ps = document.getElementById('pair-status');
+  if(bcConnected || rtcConnected){
+    dot.className = 'dot ok';
+    const via = bcConnected && rtcConnected ? 'محلي + WebRTC' : bcConnected ? 'محلي' : 'WebRTC';
+    txt.textContent = `متصل بالسكرتيرة (${via})`;
+    ps.innerHTML = `<div class="alert alert-info">✅ متصل بالسكرتيرة عبر: <b>${via}</b></div>`;
+  } else {
+    dot.className = 'dot srch';
+    txt.textContent = 'يبحث عن السكرتيرة...';
+    ps.innerHTML = `<div class="alert alert-warn">⚠️ بانتظار اتصال السكرتيرة. الطابور يعمل محلياً.</div>`;
+  }
+}
+
+// ============ تحكم الطبيب ============
+function setStatus(id, status){
+  const q = getQueue();
+  const item = q.find(x=>x.id===id);
+  if(!item) return;
+  item.status = status;
+  if(status==='in') item.startedAt = Date.now();
+  if(status==='done') item.doneAt = Date.now();
+  saveQueue(q);
+  sendToPeer({type:'status_update', id, status});
+  sendToPeer({type:'sync_full', queue:q});
+  toast(`✅ ${item.name} → ${labelStatus(status)}`);
+}
+
+function callNext(){
+  const q = getQueue();
+  // إنهاء الحالي إن وجد
+  const cur = q.find(x=>x.status==='in');
+  if(cur){ cur.status='done'; cur.doneAt=Date.now(); }
+  // استدعاء التالي
+  const next = q.find(x=>x.status==='wait');
+  if(next){ next.status='in'; next.startedAt=Date.now(); }
+  saveQueue(q);
+  sendToPeer({type:'sync_full', queue:q});
+  sendToPeer({type:'next_request'});
+  if(next){ toast(`🔔 تم استدعاء: ${next.name}`); beep(); }
+  else { toast('📭 لا يوجد عامل في الانتظار'); }
+}
+
+function labelStatus(s){
+  return s==='in' ? '🔵 في المعاينة' : s==='done' ? '✅ تمت' : '⏳ في الانتظار';
+}
+function fmtTime(ts){ return new Date(ts).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'}); }
+function fmtDur(ms){
+  const m = Math.floor(ms/60000);
+  return m<1 ? 'الآن' : m<60 ? `${m}د` : `${Math.floor(m/60)}س ${m%60}د`;
+}
+
+function render(){
+  const q = getQueue();
+  const wait = q.filter(x=>x.status==='wait');
+  const inProg = q.filter(x=>x.status==='in');
+  const done = q.filter(x=>x.status==='done');
+
+  document.getElementById('s-wait').textContent = wait.length;
+  document.getElementById('s-in').textContent = inProg.length;
+  document.getElementById('s-done').textContent = done.length;
+  document.getElementById('q-count').textContent = `${q.length} عامل`;
+
+  // العامل الحالي
+  const cur = inProg[0];
+  document.getElementById('current').innerHTML = cur
+    ? `<b style="font-size:1.3rem">${cur.name}</b><br><small>منذ ${fmtDur(Date.now()-(cur.startedAt||cur.addedAt))}</small>`
+    : '<i style="opacity:.7">لا يوجد عامل في المعاينة</i>';
+
+  // الطابور (الانتظار + الجاري في الأعلى، التم في الأسفل)
+  const ordered = [...inProg, ...wait, ...done.slice(-5).reverse()];
+  const list = document.getElementById('queue');
+  if(!q.length){ list.innerHTML='<div class="empty">📭 الطابور فارغ. بانتظار السكرتيرة لإضافة عمال.</div>'; return; }
+
+  list.innerHTML = ordered.map((x,i)=>{
+    const cls = x.status==='in' ? 'in current' : x.status==='done' ? 'done' : '';
+    const bcls = x.status==='in' ? 'b-in' : x.status==='done' ? 'b-done' : 'b-wait';
+    const wt = x.status==='wait' ? `· انتظار ${fmtDur(Date.now()-x.addedAt)}` :
+               x.status==='in' ? `· بدأت ${fmtDur(Date.now()-(x.startedAt||x.addedAt))}` : '';
+
+    let actions = '';
+    if(x.status==='wait'){
+      actions = `<button class="btn btn-p" onclick="setStatus('${x.id}','in')">🔵 بدء المعاينة</button>`;
+    } else if(x.status==='in'){
+      actions = `<button class="btn btn-s" onclick="setStatus('${x.id}','done')">✅ تم</button>
+                 <button class="btn btn-g" onclick="setStatus('${x.id}','wait')">⏳ إرجاع</button>`;
+    } else {
+      actions = `<button class="btn btn-g" onclick="setStatus('${x.id}','wait')">↩️ إعادة فتح</button>`;
+    }
+
+    return `<div class="q-item ${cls}">
+      <div class="q-name">${x.name}</div>
+      <div class="q-meta">⏰ وصل: ${fmtTime(x.addedAt)} ${wt}</div>
+      <span class="badge ${bcls}">${labelStatus(x.status)}</span>
+      <div class="btn-row">${actions}</div>
+    </div>`;
+  }).join('');
+}
+
+window.addEventListener('storage', e=>{
+  if(e.key === STORAGE_QUEUE) render();
+});
+
+setInterval(render, 60000);
+
+function initConnections(){
+  initBC();
+  render();
+  updateConn();
+}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  if(localStorage.getItem(STORAGE_ROLE)){
+    document.getElementById('m-role').classList.remove('on');
+    initConnections();
+  } else {
+    render();
+  }
+});
+
+window.addEventListener('beforeunload', ()=>{
+  if(bc){ bc.postMessage({type:'bye', from:ROLE}); bc.close(); }
+  if(pc) pc.close();
+});
+</script>
+</body>
+</html>
